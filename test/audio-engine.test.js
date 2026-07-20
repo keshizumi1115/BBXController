@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateRms, calculateSpectralCentroid, classifyTimbre, sensitivityToThreshold } from '../src/audio-engine.js';
+await import('../src/audio-engine.js');
+const { calculateRms, calculateSpectralCentroid, classifyTimbre, sensitivityToThreshold } = globalThis.BBXAudio;
 
 test('silence has zero RMS', () => assert.equal(calculateRms(new Uint8Array(32).fill(128)), 0));
 test('RMS reflects waveform amplitude', () => assert.ok(Math.abs(calculateRms(Uint8Array.from([0, 128, 255, 128])) - 0.704) < 0.01));

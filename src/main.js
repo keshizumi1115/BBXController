@@ -1,4 +1,4 @@
-import { calculateRms, extractTimbreFeatures, classifyTimbre, sensitivityToThreshold } from './audio-engine.js';
+const { calculateRms, extractTimbreFeatures, classifyTimbre, sensitivityToThreshold } = globalThis.BBXAudio;
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('#spectrum');
@@ -98,8 +98,13 @@ function analyse() {
 
 async function start() {
   try {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error('このブラウザではローカルファイルからマイクを利用できません。最新版のChromeまたはEdgeで開いてください。');
+    }
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    audioContext = new AudioContext();
+    const AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!AudioContextClass) throw new Error('Web Audio APIに対応したブラウザが必要です。');
+    audioContext = new AudioContextClass();
     analyser = audioContext.createAnalyser();
     // 48 kHz時に約21 msの解析窓。音色を判別できる周波数分解能を保ちつつ遅延を抑える。
     analyser.fftSize = 1024; analyser.smoothingTimeConstant = 0.15; analyser.minDecibels = -90; analyser.maxDecibels = -10;

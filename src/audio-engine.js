@@ -1,4 +1,4 @@
-export function calculateRms(timeData) {
+function calculateRms(timeData) {
   if (!timeData.length) return 0;
   let sum = 0;
   for (const sample of timeData) {
@@ -8,7 +8,7 @@ export function calculateRms(timeData) {
   return Math.sqrt(sum / timeData.length);
 }
 
-export function calculateSpectralCentroid(frequencyData, sampleRate, fftSize) {
+function calculateSpectralCentroid(frequencyData, sampleRate, fftSize) {
   let weighted = 0;
   let magnitude = 0;
   const binWidth = sampleRate / fftSize;
@@ -22,7 +22,7 @@ export function calculateSpectralCentroid(frequencyData, sampleRate, fftSize) {
   return magnitude ? weighted / magnitude : 0;
 }
 
-export function extractTimbreFeatures(frequencyData, timeData, sampleRate, fftSize) {
+function extractTimbreFeatures(frequencyData, timeData, sampleRate, fftSize) {
   const binWidth = sampleRate / fftSize;
   const bands = { low: 0, mid: 0, high: 0 };
   let energy = 0;
@@ -81,7 +81,7 @@ const PROFILES = {
 
 const FEATURE_WEIGHTS = { lowRatio: 2.5, midRatio: 1.5, highRatio: 2.2, centroidNorm: 1.4, flatness: .8, zeroCrossingRate: 1.1, crestFactor: .25 };
 
-export function classifyTimbre(features) {
+function classifyTimbre(features) {
   const distances = Object.entries(PROFILES).map(([type, profile]) => {
     const distance = Object.entries(FEATURE_WEIGHTS).reduce((sum, [feature, weight]) => {
       const delta = features[feature] - profile[feature];
@@ -97,7 +97,15 @@ export function classifyTimbre(features) {
   return { type: best.type, confidence, distances: Object.fromEntries(distances.map(({ type, distance }) => [type, distance])) };
 }
 
-export function sensitivityToThreshold(sensitivity) {
+function sensitivityToThreshold(sensitivity) {
   const bounded = Math.max(20, Math.min(95, sensitivity));
   return 0.22 - ((bounded - 20) / 75) * 0.19;
 }
+
+globalThis.BBXAudio = Object.freeze({
+  calculateRms,
+  calculateSpectralCentroid,
+  extractTimbreFeatures,
+  classifyTimbre,
+  sensitivityToThreshold,
+});
