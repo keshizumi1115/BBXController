@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0d14" />
+    <title>BBX Controller</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">AUDIO IMPACT CONTROLLER</p>
+          <h1>BBX <span>Controller</span></h1>
+        </div>
+        <div id="status" class="status" data-state="idle"><i></i><span>待機中</span></div>
+      </header>
+
+      <section class="monitor panel">
+        <div class="monitor-head">
+          <div>
+            <p class="label">LIVE INPUT</p>
+            <strong id="levelText">-∞ dB</strong>
+          </div>
+          <button id="toggleButton" class="primary-button" type="button">
+            <span class="mic-icon">●</span><span>マイクを開始</span>
+          </button>
+        </div>
+        <canvas id="spectrum" aria-label="入力音声の周波数スペクトラム"></canvas>
+        <div class="frequency-axis"><span>20 Hz</span><span>250 Hz</span><span>1 kHz</span><span>4 kHz</span><span>12 kHz</span></div>
+        <div class="meter"><div id="levelBar"></div><i id="thresholdMarker"></i></div>
+        <p id="message" class="message">マイクを開始して、机を叩く・手を叩くなどの短い音を入力してください。</p>
+      </section>
+
+      <section class="button-grid" aria-label="衝撃音に割り当てられたボタン">
+        <article class="trigger-card kick" data-trigger="kick">
+          <div class="card-top"><span class="band-number">01</span><span class="frequency">LOW BODY · SHORT ATTACK</span></div>
+          <button class="trigger-button" data-key="a" type="button"><kbd>A</kbd><span>KICK</span></button>
+          <div class="hit-meta"><span>キック</span><strong id="kickCount">0 HITS</strong></div>
+        </article>
+        <article class="trigger-card snare" data-trigger="snare">
+          <div class="card-top"><span class="band-number">02</span><span class="frequency">MID BODY · NOISE</span></div>
+          <button class="trigger-button" data-key="s" type="button"><kbd>S</kbd><span>SNARE</span></button>
+          <div class="hit-meta"><span>スネア</span><strong id="snareCount">0 HITS</strong></div>
+        </article>
+        <article class="trigger-card hihat" data-trigger="hihat">
+          <div class="card-top"><span class="band-number">03</span><span class="frequency">HIGH NOISE · BRIGHT</span></div>
+          <button class="trigger-button" data-key="d" type="button"><kbd>D</kbd><span>HI-HAT</span></button>
+          <div class="hit-meta"><span>ハイハット</span><strong id="hihatCount">0 HITS</strong></div>
+        </article>
+      </section>
+
+      <section class="settings panel">
+        <div class="settings-title"><div><p class="label">DETECTION</p><h2>検出設定</h2></div><button id="resetButton" class="text-button" type="button">初期値に戻す</button></div>
+        <div class="controls">
+          <label><span>感度 <output id="sensitivityValue">65%</output></span><input id="sensitivity" type="range" min="20" max="95" value="65" /></label>
+          <label><span>判定確度 <output id="confidenceValue">25%</output></span><input id="confidence" type="range" min="10" max="70" step="5" value="25" /></label>
+          <label><span>立ち上がり <output id="attackValue">1.35×</output></span><input id="attack" type="range" min="110" max="200" step="5" value="135" /></label>
+          <label><span>クールダウン <output id="cooldownValue">180 ms</output></span><input id="cooldown" type="range" min="80" max="600" step="10" value="180" /></label>
+        </div>
+      </section>
+
+      <footer><span>BBX / AUDIO TO INPUT</span><span>クリックまたは A・S・D キーでもテストできます</span></footer>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
