@@ -1,3 +1,4 @@
+(function initializeApplication() {
 const { calculateRms, extractTimbreFeatures, classifyTimbre, sensitivityToThreshold } = globalThis.BBXAudio;
 
 const $ = (selector) => document.querySelector(selector);
@@ -16,6 +17,14 @@ let lastHit = 0;
 let previousRms = 0;
 let frequencyData;
 let timeData;
+
+function withTimeout(promise, milliseconds, message) {
+  let timeoutId;
+  const timeout = new Promise((_, reject) => {
+    timeoutId = setTimeout(() => reject(new DOMException(message, 'TimeoutError')), milliseconds);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timeoutId));
+}
 
 function updateSettings() {
   $('#sensitivityValue').textContent = `${controls.sensitivity.value}%`;
@@ -97,14 +106,32 @@ function analyse() {
 }
 
 async function start() {
+  setStatus('live', '準備中');
+  $('#message').textContent = '音声エンジンを起動しています…';
+  $('#toggleButton').disabled = true;
   try {
     if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error('このブラウザではローカルファイルからマイクを利用できません。最新版のChromeまたはEdgeで開いてください。');
+      throw new Error('この環境ではマイク入力APIを利用できません。BBX Controllerを再インストールしてください。');
     }
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     const AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext;
-    if (!AudioContextClass) throw new Error('Web Audio APIに対応したブラウザが必要です。');
+    if (!AudioContextClass) throw new Error('音声解析エンジンを初期化できません。BBX Controllerを再インストールしてください。');
+
+    // Safari/WebKitでは、許可ダイアログの後ではユーザー操作が失われる。
+    // クリックハンドラー内で先にAudioContextを開始しておく。
     audioContext = new AudioContextClass();
+    const resumePromise = audioContext.resume();
+    if (globalThis.desktopAPI) {
+      $('#message').textContent = 'macOSのマイク権限を確認しています…';
+      const permitted = await withTimeout(globalThis.desktopAPI.requestMicrophoneAccess(), 30000, 'macOSの権限確認がタイムアウトしました。');
+      if (!permitted) throw new DOMException('OSのマイク権限が拒否されています。', 'NotAllowedError');
+    }
+    $('#message').textContent = 'マイクデバイスへ接続しています…';
+    stream = await withTimeout(
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }),
+      30000,
+      'マイクデバイスへの接続がタイムアウトしました。',
+    );
+    await withTimeout(resumePromise, 5000, '音声エンジンを再開できませんでした。');
     analyser = audioContext.createAnalyser();
     // 48 kHz時に約21 msの解析窓。音色を判別できる周波数分解能を保ちつつ遅延を抑える。
     analyser.fftSize = 1024; analyser.smoothingTimeConstant = 0.15; analyser.minDecibels = -90; analyser.maxDecibels = -10;
@@ -112,14 +139,27 @@ async function start() {
     timeData = new Uint8Array(analyser.fftSize);
     audioContext.createMediaStreamSource(stream).connect(analyser);
     running = true; previousRms = 0; lastHit = 0;
+    $('#toggleButton').disabled = false;
     $('#toggleButton span:last-child').textContent = 'マイクを停止';
     $('#toggleButton').classList.add('stop');
     setStatus('live', '入力中');
     $('#message').textContent = '入力を監視しています。短い衝撃音を鳴らしてください。';
     analyse();
   } catch (error) {
+    stream?.getTracks().forEach((track) => track.stop());
+    await audioContext?.close().catch(() => {});
+    stream = undefined;
+    audioContext = undefined;
+    $('#toggleButton').disabled = false;
     setStatus('error', '利用不可');
-    $('#message').textContent = error.name === 'NotAllowedError' ? 'マイクの利用が許可されませんでした。ブラウザの権限設定を確認してください。' : `マイクを開始できません: ${error.message}`;
+    const messages = {
+      NotAllowedError: 'マイクが拒否されています。macOSの「システム設定 → プライバシーとセキュリティ → マイク」でBBX Controllerを許可し、アプリを再起動してください。',
+      NotFoundError: '利用できるマイクが見つかりません。Macの「システム設定 → サウンド → 入力」で入力機器を確認してください。',
+      NotReadableError: 'マイクをほかのアプリが使用中か、macOSが入力を開始できませんでした。他の録音アプリを終了して再試行してください。',
+      AbortError: 'マイクの開始が中断されました。アプリを再起動してから再試行してください。',
+      TimeoutError: `${error.message} アプリを完全に終了してから再試行してください。`,
+    };
+    $('#message').textContent = messages[error.name] ?? `マイクを開始できません: ${error.message || error.name}`;
   }
 }
 
@@ -137,3 +177,4 @@ document.querySelectorAll('.trigger-button').forEach((button) => button.addEvent
 window.addEventListener('keydown', (event) => { const type = { a: 'kick', s: 'snare', d: 'hihat' }[event.key.toLowerCase()]; if (type && !event.repeat) trigger(type, 'keyboard'); });
 window.addEventListener('resize', () => { resizeCanvas(); drawSpectrum(); });
 resizeCanvas(); drawSpectrum(); updateSettings();
+})();

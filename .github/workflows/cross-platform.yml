@@ -17,3 +17,8 @@ jobs:
           node-version: 20
       - run: npm test
       - run: npm run build
+      - run: npm run pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BBX-Controller-${{ matrix.os }}
+          path: dist/**

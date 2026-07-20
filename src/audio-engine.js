@@ -1,3 +1,4 @@
+(function initializeAudioEngine() {
 function calculateRms(timeData) {
   if (!timeData.length) return 0;
   let sum = 0;
@@ -109,3 +110,4 @@ globalThis.BBXAudio = Object.freeze({
   classifyTimbre,
   sensitivityToThreshold,
 });
+})();

@@ -1,13 +1,54 @@
 {
   "name": "bbx-controller",
   "version": "1.0.0",
+  "description": "Real-time kick, snare and hi-hat microphone controller",
   "private": true,
+  "main": "electron/main.cjs",
   "type": "module",
   "engines": {
     "node": ">=18"
   },
   "scripts": {
-    "build": "node --check src/audio-engine.js && node --check src/main.js",
-    "test": "node --test"
+    "start": "node electron/launch.cjs",
+    "build": "node --check src/audio-engine.js && node --check src/main.js && node --check electron/main.cjs && node --check electron/preload.cjs && node --check electron/launch.cjs",
+    "test": "node --test",
+    "pack": "electron-builder --dir",
+    "dist:mac": "electron-builder --mac dmg zip",
+    "dist:win": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "43.1.1",
+    "electron-builder": "26.15.3"
+  },
+  "build": {
+    "appId": "jp.bbxcontroller.app",
+    "productName": "BBX Controller",
+    "asar": true,
+    "files": [
+      "index.html",
+      "src/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "afterPack": "electron/after-pack.cjs",
+    "mac": {
+      "category": "public.app-category.music",
+      "target": ["dmg", "zip"],
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "キック、スネア、ハイハットを判定するためにマイク入力を使用します。"
+      },
+      "entitlements": "electron/entitlements.mac.plist",
+      "entitlementsInherit": "electron/entitlements.mac.plist"
+    },
+    "win": {
+      "target": ["nsis", "portable"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
   }
 }
